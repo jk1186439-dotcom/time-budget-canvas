@@ -1,31 +1,39 @@
-# 时光账本 · Time Budget Canvas
+# Time Budget Canvas · 时光账本
 
-把一周 168 小时（或一天 24 小时）画成一张图，看清时间都去哪了。
+Visualize how a week (168h) or a day (24h) is allocated: drag sliders, see a live donut chart and percentages, copy a summary or download a PNG.
 
-**在线体验：** https://jk1186439-dotcom.github.io/time-budget-canvas/
+**Live demo:** https://jk1186439-dotcom.github.io/time-budget-canvas/
 
-## 功能
+[简体中文](README.zh-CN.md)
 
-- 一周（168 小时）/ 一天（24 小时）两种模式切换
-- 拖动滑杆或直接输入小时数，环形图与占比条实时更新
-- 三个演示预设：学生一周、上班族一周、周末一天
-- 事项可改名、添加（最多 12 项）、删除
-- 未分配 / 超出总时长时给出提示
-- 一键复制文字摘要、下载环形图 PNG
-- 调整结果保存在浏览器 localStorage，刷新不丢失
+## Features
 
-## 用法
+- Week/day modes
+- Live donut chart
+- Copy summary
+- PNG export
+- Offline
 
-直接打开在线链接即可；也可以下载本仓库后双击 `index.html` 离线使用，无需安装任何依赖、无需联网。
+## Quick start
 
-## 数据说明
+Open the live demo above, or download `index.html` and open it in any modern browser. No build step, no dependencies.
 
-预设均为虚构演示数据，不代表任何真实个人。你的输入只保存在本机浏览器，不会上传到任何服务器。
+## Why this exists
 
-## 技术
+Built as an original, local-first tool: no account, no tracking, no server, and it keeps working offline. It is maintained under a quality-first open-source standard — real functionality only, no fake buttons or fabricated statistics.
 
-单文件 HTML / CSS / 原生 JavaScript，Canvas 绘制环形图，无第三方库、无外部字体与图片。
+## Privacy
 
-## 许可证
+Everything runs locally in your browser/terminal. No data is uploaded. Any demo data is fictional.
 
-MIT，见 [LICENSE](LICENSE)。
+## Known limitations
+
+See [CHANGELOG.md](CHANGELOG.md) for the current state and planned improvements. This is a small single-purpose tool; it intentionally does not try to replace full-featured commercial products.
+
+## Contributing
+
+Issues and pull requests are welcome. Please verify core functionality by actually running it before submitting.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

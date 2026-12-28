@@ -45,6 +45,10 @@ canvas{display:block;margin:0 auto;max-width:100%;height:auto}
 footer{max-width:1080px;margin:0 auto;padding:8px 20px 40px;color:var(--muted);font-size:13px;text-align:center}
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:#2b2620;color:#fff;padding:10px 20px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;font-size:14px}
 .toast.show{opacity:1;transform:translateX(-50%)}
+
+/* V3 accessibility: respect reduced-motion preference */
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
 </style>
 </head>
 <body>
