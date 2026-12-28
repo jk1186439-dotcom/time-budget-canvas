@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>时光账本 · 一周时间分配可视化 | Time Budget Canvas</title>
+<meta name="description" content="时光账本：免费离线的一周/一天时间分配可视化工具，拖动滑杆调整各事项小时数，实时生成环形图与占比条，可复制摘要、下载 PNG，数据只存本地浏览器。">
+<meta name="keywords" content="时间分配,一周计划,时间管理,可视化,环形图,离线工具">
+<meta property="og:title" content="时光账本 · 一周时间分配可视化">
+<meta property="og:description" content="把一周 168 小时画成一张图，看清时间都去哪了。离线可用，数据只存本地。">
+<meta property="og:type" content="website">
+<style>
+:root{--bg:#f6f3ec;--card:#fffdf8;--ink:#2b2620;--muted:#7a7164;--line:#e7dfd2;--accent:#c96f3b;--accent2:#3e7c6b;--danger:#b3402e;--radius:18px}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+header{max-width:1080px;margin:0 auto;padding:36px 20px 8px;text-align:center}
+h1{margin:0;font-size:clamp(28px,5vw,42px);letter-spacing:.04em}
+.sub{color:var(--muted);margin:8px 0 0}
+.wrap{max-width:1080px;margin:0 auto;padding:20px;display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:820px){.wrap{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:0 6px 24px rgba(90,70,40,.06)}
+.card h2{margin:0 0 14px;font-size:18px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;cursor:pointer;font-size:14px;color:var(--ink)}
+button:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.primary:hover{background:#b25f30;color:#fff}
+button.on{background:var(--accent2);border-color:var(--accent2);color:#fff}
+.item{display:grid;grid-template-columns:14px 86px 1fr 74px 30px;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.dot{width:14px;height:14px;border-radius:4px}
+.item input[type=text]{border:none;background:transparent;font-size:15px;width:86px;color:var(--ink);padding:2px}
+.item input[type=text]:focus{outline:1px solid var(--line);border-radius:6px}
+.item input[type=range]{width:100%;accent-color:var(--accent)}
+.hours{display:flex;align-items:center;gap:4px;font-size:14px;color:var(--muted)}
+.hours input{width:52px;padding:5px 6px;border:1px solid var(--line);border-radius:8px;font-size:14px;text-align:right}
+.del{border:none;background:none;color:var(--muted);font-size:16px;padding:2px;cursor:pointer}
+.del:hover{color:var(--danger)}
+.total{margin-top:16px;padding:14px;border-radius:12px;background:#f3ecdd;font-size:15px}
+.total.over{background:#f7e3de;color:var(--danger)}
+canvas{display:block;margin:0 auto;max-width:100%;height:auto}
+.legend{margin-top:14px}
+.lrow{display:grid;grid-template-columns:14px 1fr auto;gap:10px;align-items:center;padding:5px 0;font-size:14px}
+.bar{height:8px;background:#efe8da;border-radius:99px;overflow:hidden;margin:2px 0 8px 24px}
+.bar i{display:block;height:100%;border-radius:99px;transition:width .25s}
+footer{max-width:1080px;margin:0 auto;padding:8px 20px 40px;color:var(--muted);font-size:13px;text-align:center}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:#2b2620;color:#fff;padding:10px 20px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;font-size:14px}
+.toast.show{opacity:1;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<header>
+<h1>⏳ 时光账本</h1>
+<p class="sub">把一周 168 小时（或一天 24 小时）画成一张图，看清时间都去哪了。离线可用，数据只存你的浏览器。</p>
+</header>
+<main class="wrap">
+<section class="card">
+<h2>调整分配</h2>
+<div class="row" role="group" aria-label="模式">
+<button id="modeWeek" class="on">一周 · 168 小时</button>
+<button id="modeDay">一天 · 24 小时</button>
+</div>
+<div class="row" role="group" aria-label="预设">
+<button data-preset="student">🎓 学生一周（演示）</button>
+<button data-preset="worker">💼 上班族一周（演示）</button>
+<button data-preset="weekend">🌿 周末一天（演示）</button>
+</div>
+<div id="list"></div>
+<div class="row" style="margin-top:16px">
+<button id="addBtn">＋ 添加事项</button>
+<button id="resetBtn">恢复演示数据</button>
+</div>
+<div class="total" id="totalBox"></div>
+</section>
+<section class="card">
+<h2>分配图</h2>
+<canvas id="chart" width="640" height="640" aria-label="时间分配环形图"></canvas>
+<div class="legend" id="legend"></div>
+<div class="row" style="margin-top:16px;justify-content:center">
+<button class="primary" id="copyBtn">复制文字摘要</button>
+<button id="pngBtn">下载 PNG 图片</button>
+</div>
+</section>
+</main>
+<footer>预设均为虚构演示数据，不代表任何真实个人。你的调整只保存在本机浏览器 localStorage，不会上传。开源 MIT 协议。</footer>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+var PALETTE=["#c96f3b","#3e7c6b","#d9a441","#5b7fb4","#a05b7a","#7a9a4e","#8a6fb8","#4e9aa8","#b45b4e","#6b6f4e","#c28b5e","#54707a"];
+var PRESETS={
+ student:{mode:"week",items:[["睡眠",56],["上课学习",32],["自习阅读",14],["吃饭洗漱",14],["运动散步",7],["朋友聚会",10],["手机娱乐",21],["通勤杂事",7],["发呆放空",7]]},
+ worker:{mode:"week",items:[["睡眠",52],["工作",45],["通勤",10],["吃饭家务",18],["陪伴家人",14],["运动",5],["娱乐刷剧",14],["学习提升",6],["其他",4]]},
+ weekend:{mode:"day",items:[["睡眠",9],["吃饭",2.5],["户外散步",3],["看书电影",3],["朋友聊天",2.5],["做家务",1.5],["手机娱乐",2],["发呆",0.5]]}
+};
+var state={mode:"week",items:[]};
+function cap(){return state.mode==="week"?168:24;}
+function clonePreset(name){var p=PRESETS[name];state.mode=p.mode;state.items=p.items.map(function(a){return{name:a[0],hours:a[1]};});}
+function save(){try{localStorage.setItem("time-budget-canvas",JSON.stringify(state));}catch(e){}}
+function load(){try{var s=localStorage.getItem("time-budget-canvas");if(!s)return false;var d=JSON.parse(s);if(d&&Array.isArray(d.items)&&d.items.length){state=d;return true;}}catch(e){}return false;}
+function total(){return state.items.reduce(function(s,i){return s+(+i.hours||0);},0);}
+function fmt(n){return (Math.round(n*10)/10).toString().replace(/\.0$/,"");}
+function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");setTimeout(function(){t.classList.remove("show");},1800);}
+function renderList(){
+ var list=document.getElementById("list");list.innerHTML="";
+ state.items.forEach(function(item,idx){
+  var div=document.createElement("div");div.className="item";
+  var dot=document.createElement("span");dot.className="dot";dot.style.background=PALETTE[idx%PALETTE.length];
+  var name=document.createElement("input");name.type="text";name.value=item.name;name.maxLength=10;name.setAttribute("aria-label","事项名称");
+  name.addEventListener("input",function(){item.name=name.value;draw();save();});
+  var range=document.createElement("input");range.type="range";range.min="0";range.max=String(cap());range.step="0.5";range.value=item.hours;range.setAttribute("aria-label",item.name+"小时数");
+  var hoursWrap=document.createElement("span");hoursWrap.className="hours";
+  var num=document.createElement("input");num.type="number";num.min="0";num.max=String(cap());num.step="0.5";num.value=item.hours;
+  hoursWrap.appendChild(num);hoursWrap.appendChild(document.createTextNode("时"));
+  range.addEventListener("input",function(){item.hours=+range.value;num.value=range.value;draw();save();});
+  num.addEventListener("input",function(){var v=Math.max(0,Math.min(cap(),+num.value||0));item.hours=v;range.value=v;draw();save();});
+  var del=document.createElement("button");del.className="del";del.textContent="✕";del.title="删除";
+  del.addEventListener("click",function(){if(state.items.length<=1){toast("至少保留一项");return;}state.items.splice(idx,1);renderAll();});
+  div.appendChild(dot);div.appendChild(name);div.appendChild(range);div.appendChild(hoursWrap);div.appendChild(del);
+  list.appendChild(div);
+ });
+}
+function draw(){
+ var c=document.getElementById("chart"),ctx=c.getContext("2d");
+ var W=c.width,H=c.height,cx=W/2,cy=H/2,R=250,r=150;
+ ctx.clearRect(0,0,W,H);
+ var sum=total(),denom=Math.max(sum,cap());
+ var angle=-Math.PI/2;
+ state.items.forEach(function(item,idx){
+  var h=+item.hours||0;if(h<=0)return;
+  var sweep=h/denom*Math.PI*2;
+  ctx.beginPath();ctx.arc(cx,cy,R,angle,angle+sweep);ctx.arc(cx,cy,r,angle+sweep,angle,true);ctx.closePath();
+  ctx.fillStyle=PALETTE[idx%PALETTE.length];ctx.fill();
+  ctx.strokeStyle="#fffdf8";ctx.lineWidth=3;ctx.stroke();
+  angle+=sweep;
+ });
+ if(sum<cap()){
+  ctx.beginPath();ctx.arc(cx,cy,R,angle,angle+(cap()-sum)/denom*Math.PI*2);ctx.arc(cx,cy,r,angle+(cap()-sum)/denom*Math.PI*2,angle,true);ctx.closePath();
+  ctx.fillStyle="#e7dfd2";ctx.fill();ctx.strokeStyle="#fffdf8";ctx.lineWidth=3;ctx.stroke();
+ }
+ ctx.fillStyle="#2b2620";ctx.textAlign="center";
+ ctx.font="bold 52px sans-serif";ctx.fillText(fmt(sum)+" / "+cap(),cx,cy-6);
+ ctx.font="26px sans-serif";ctx.fillStyle="#7a7164";
+ ctx.fillText(state.mode==="week"?"小时 / 一周":"小时 / 一天",cx,cy+38);
+ var legend=document.getElementById("legend");legend.innerHTML="";
+ state.items.forEach(function(item,idx){
+  var h=+item.hours||0,pct=sum>0?h/sum*100:0;
+  var row=document.createElement("div");row.className="lrow";
+  row.innerHTML='<span class="dot" style="background:'+PALETTE[idx%PALETTE.length]+'"></span><span></span><span>'+fmt(h)+' 小时 · '+pct.toFixed(1)+'%</span>';
+  row.children[1].textContent=item.name||"未命名";
+  var bar=document.createElement("div");bar.className="bar";
+  var fill=document.createElement("i");fill.style.width=pct+"%";fill.style.background=PALETTE[idx%PALETTE.length];
+  bar.appendChild(fill);legend.appendChild(row);legend.appendChild(bar);
+ });
+ var box=document.getElementById("totalBox"),left=cap()-sum;
+ if(left>0.001){box.className="total";box.textContent="已分配 "+fmt(sum)+" 小时，还剩 "+fmt(left)+" 小时未分配——留给意外和放空也很好。";}
+ else if(left<-0.001){box.className="total over";box.textContent="⚠️ 已超出 "+fmt(-left)+" 小时："+(state.mode==="week"?"一周只有 168 小时":"一天只有 24 小时")+"，需要做取舍了。";}
+ else{box.className="total";box.textContent="✅ 刚好分完 "+cap()+" 小时，一分不多一分不少。";}
+ document.getElementById("modeWeek").className=state.mode==="week"?"on":"";
+ document.getElementById("modeDay").className=state.mode==="day"?"on":"";
+}
+function renderAll(){renderList();draw();save();}
+function summary(){
+ var sum=total(),lines=["【时光账本】"+(state.mode==="week"?"一周":"一天")+"时间分配（共 "+fmt(sum)+" / "+cap()+" 小时）"];
+ state.items.forEach(function(i){var h=+i.hours||0;lines.push("· "+(i.name||"未命名")+"："+fmt(h)+" 小时（"+(sum>0?(h/sum*100).toFixed(1):"0")+"%）");});
+ return lines.join("\n");
+}
+document.getElementById("modeWeek").addEventListener("click",function(){state.mode="week";renderAll();});
+document.getElementById("modeDay").addEventListener("click",function(){state.mode="day";renderAll();});
+document.querySelectorAll("[data-preset]").forEach(function(b){b.addEventListener("click",function(){clonePreset(b.getAttribute("data-preset"));renderAll();toast("已载入演示预设");});});
+document.getElementById("addBtn").addEventListener("click",function(){
+ if(state.items.length>=12){toast("最多 12 项，先删掉一项吧");return;}
+ state.items.push({name:"新事项",hours:1});renderAll();
+});
+document.getElementById("resetBtn").addEventListener("click",function(){clonePreset("student");renderAll();toast("已恢复演示数据");});
+document.getElementById("copyBtn").addEventListener("click",function(){
+ var text=summary();
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(function(){toast("摘要已复制");},function(){toast("复制失败，请手动截图");});}
+ else{toast("当前浏览器不支持自动复制");}
+});
+document.getElementById("pngBtn").addEventListener("click",function(){
+ var a=document.createElement("a");a.download="time-budget.png";a.href=document.getElementById("chart").toDataURL("image/png");a.click();toast("PNG 已下载");
+});
+if(!load()){clonePreset("student");}
+renderAll();
+</script>
+</body>
+</html>
